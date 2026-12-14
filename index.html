@@ -9786,5 +9786,20 @@ body.internal-page-active #appGlobalFooter{display:flex}
 })();
 
 </script>
+      <!-- লগইন পেজগুলোতে "হোমপেজে ফিরে যান" বাটন -->
+<div id="loginBackHomeWrap" style="width:100%; max-width:520px; margin:0 auto 14px; display:none; justify-content:flex-start;">
+  <button type="button" class="public-back-btn" onclick="showPublicHome()">← হোমপেজে ফিরে যান</button>
+</div>
+<script>
+  (function () {
+    var wrap = document.getElementById("loginBackHomeWrap");
+    var loginSec = document.getElementById("loginSection");
+    if (wrap && loginSec) {
+      wrap.style.display = "flex";
+      loginSec.insertBefore(wrap, loginSec.firstChild);
+    }
+  })();
+</script>
+
 </body>
 </html>

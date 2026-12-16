@@ -9800,6 +9800,142 @@ body.internal-page-active #appGlobalFooter{display:flex}
     }
   })();
 </script>
+      <!-- শাখা ডিরেক্টরিতে ওয়েব লিংক ও ওয়েব ভিজিট বাটন -->
+<style>
+  .public-branch-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .public-branch-card p {
+    flex: 1;
+  }
+  .public-branch-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .public-branch-actions .public-branch-open {
+    margin-top: 0;
+    text-decoration: none;
+  }
+</style>
+
+<script>
+(function () {
+  function normalizeWebUrl(raw) {
+    var url = String(raw || "").trim();
+    if (!url) return "";
+    if (!/^https?:\/\//i.test(url)) {
+      url = "https://" + url;
+    }
+    return url;
+  }
+
+  // ১. অ্যাডমিন প্যানেলের "শাখা ডিরেক্টরি কাস্টমাইজ" ফর্মে "ওয়েব লিংক" ফিল্ড যুক্ত করা
+  var dirForm = document.getElementById("branchDirectoryForm");
+  if (dirForm && !document.getElementById("directoryWebLink")) {
+    var gridBox = dirForm.querySelector(".grid-2");
+    if (gridBox) {
+      var webGroup = document.createElement("div");
+      webGroup.className = "form-group";
+      webGroup.style.gridColumn = "1 / -1";
+      webGroup.innerHTML =
+        '<label for="directoryWebLink">ওয়েব লিংক</label>' +
+        '<input type="text" id="directoryWebLink" placeholder="https://example.com" />';
+      gridBox.appendChild(webGroup);
+    }
+  }
+
+  // ২. ফর্ম সাবমিট করার সময় ওয়েব লিংক সংরক্ষণ করা
+  var pendingBranchId = "";
+  var pendingWebLink = "";
+
+  if (dirForm) {
+    // মূল সাবমিট হ্যান্ডলার ফর্ম রিসেট করার আগেই মান সংগ্রহ
+    dirForm.addEventListener("submit", function () {
+      var brSel = document.getElementById("directoryBranchSelect");
+      var webInp = document.getElementById("directoryWebLink");
+      pendingBranchId = brSel ? brSel.value : "";
+      pendingWebLink = webInp ? normalizeWebUrl(webInp.value) : "";
+    }, true);
+
+    // মূল সাবমিট হ্যান্ডলার ডাটা সেভ করার পর ওয়েব লিংক যুক্ত করে পুনরায় সেভ
+    dirForm.addEventListener("submit", function () {
+      if (typeof session === "undefined" || session?.role !== "admin" || !pendingBranchId) return;
+      var cms = typeof getPublicCms === "function" ? getPublicCms() : {};
+      var items = Array.isArray(cms.branchDirectory) ? cms.branchDirectory : [];
+      var target = items.find(function (x) { return x.branchId === pendingBranchId; });
+      if (target) {
+        target.webLink = pendingWebLink;
+        if (typeof savePublicSitePatch === "function") {
+          savePublicSitePatch({ branchDirectory: items });
+        }
+        if (typeof renderAdminBranchDirectory === "function") {
+          renderAdminBranchDirectory();
+        }
+      }
+      pendingBranchId = "";
+      pendingWebLink = "";
+    });
+  }
+
+  // ৩. অ্যাডমিন লিস্ট থেকে "সম্পাদনা" ক্লিক করলে সেভ করা ওয়েব লিংক ইনপুটে দেখানো
+  var origEditDirectoryBranch = window.editDirectoryBranch;
+  window.editDirectoryBranch = function (i) {
+    if (typeof origEditDirectoryBranch === "function") {
+      origEditDirectoryBranch(i);
+    }
+    var cms = typeof getPublicCms === "function" ? getPublicCms() : {};
+    var item = (cms.branchDirectory || [])[i];
+    var webInp = document.getElementById("directoryWebLink");
+    if (webInp) {
+      webInp.value = item && item.webLink ? item.webLink : "";
+    }
+  };
+
+  // ৪. পাবলিক শাখা ডিরেক্টরি পেজে প্রতিটি শাখার নিচে ডান পাশে "ওয়েব ভিজিট" বাটন যুক্ত করা
+  var origShowPublicBranches = window.showPublicBranches;
+  window.showPublicBranches = function () {
+    if (typeof origShowPublicBranches === "function") {
+      origShowPublicBranches();
+    }
+
+    var cards = document.querySelectorAll("#publicSubpageContent .public-branch-card");
+    var branches = window.__jtmPublicBranches || [];
+
+    cards.forEach(function (card, index) {
+      var detailsBtn = card.querySelector(".public-branch-open");
+      if (!detailsBtn || card.querySelector(".public-branch-actions")) return;
+
+      var actionsWrap = document.createElement("div");
+      actionsWrap.className = "public-branch-actions";
+
+      detailsBtn.parentNode.insertBefore(actionsWrap, detailsBtn);
+      actionsWrap.appendChild(detailsBtn);
+
+      var visitBtn = document.createElement("button");
+      visitBtn.type = "button";
+      visitBtn.className = "public-branch-open public-branch-visit";
+      visitBtn.textContent = "ওয়েব ভিজিট →";
+      visitBtn.addEventListener("click", function () {
+        var branchData = branches[index] || {};
+        var url = normalizeWebUrl(branchData.webLink);
+        if (!url) {
+          alert("এই শাখার ওয়েব লিংক এখনো যুক্ত করা হয়নি।");
+          return;
+        }
+        window.open(url, "_blank", "noopener,noreferrer");
+      });
+
+      actionsWrap.appendChild(visitBtn);
+    });
+  };
+})();
+</script>
+
 
 </body>
 </html>
